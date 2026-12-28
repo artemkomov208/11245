@@ -12,7 +12,7 @@ permissions:
 
 concurrency:
   group: "pages"
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -24,18 +24,31 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
+      # NOTE: In GitHub repo Settings -> Pages -> Build and deployment -> Source,
+      # select "GitHub Actions" once before running this workflow.
       - name: Setup Pages
+        id: pages
         uses: actions/configure-pages@v5
 
       - name: Install dependencies
-        run: npm install --legacy-peer-deps
+        run: npm install --no-audit --no-fund --legacy-peer-deps
+
+      - name: Type-check TypeScript
+        run: npm run lint
 
       - name: Build static app
         env:
-          VITE_BASE_PATH: /${{ github.event.repository.name }}/
-        run: npm run build
+          RAW_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+        run: |
+          if [ -z "$RAW_BASE_PATH" ] || [ "$RAW_BASE_PATH" = "/" ]; then
+            export VITE_BASE_PATH="/"
+          else
+            export VITE_BASE_PATH="${RAW_BASE_PATH%/}/"
+          fi
+          echo "Using VITE_BASE_PATH=$VITE_BASE_PATH"
+          npm run build
 
       - name: Add SPA fallback for direct routes
         run: cp dist/index.html dist/404.html

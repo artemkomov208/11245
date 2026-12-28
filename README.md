@@ -28,9 +28,10 @@
 > **Важливо:** GitHub Pages розміщує лише статичну частину (інтерфейс + Firebase). Серверні маршрути (`server.ts` для Gemini AI, живої синхронізації YouTube та курсу НБУ) потребують Node.js-хостингу або публікації через кнопку **Publish** в AI Studio.
 
 1. Експортуй репозиторій на GitHub (усі файли, включно з `.github/workflows/deploy.yml`).
-2. Відкрий у репозиторії **Settings → Pages → Source** і вибери **GitHub Actions**.
-3. Після пушу в гілку `main` або `master` GitHub автоматично збере проєкт і опублікує його (шлях репозиторію підставляється автоматично через `VITE_BASE_PATH`).
-4. Щоб працював вхід через Google, додай свій домен `твій-логін.github.io` у **Firebase Console → Authentication → Settings → Authorized domains**.
+2. **Обов’язково (інакше в GitHub Actions буде червоний хрестик):** відкрий у репозиторії **Settings → Pages → Build and deployment → Source** і вибери **GitHub Actions**.
+3. Також у **Settings → Actions → General → Workflow permissions** переконайся, що вибрано **Read and write permissions** (потрібно для створення релізів APK).
+4. Після пушу в гілку `main` або `master` GitHub Actions (Node 22) перевірить TypeScript, збере проєкт і автоматично опублікує сайт (шлях репозиторію підставляється автоматично).
+5. Щоб працював вхід через Google, додай свій домен `твій-логін.github.io` у **Firebase Console → Authentication → Settings → Authorized domains**.
 
 ## Локальний запуск
 
