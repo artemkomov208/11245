@@ -1,0 +1,172 @@
+{
+  "entities": {
+    "Channel": {
+      "title": "YouTube Channel",
+      "description": "A tracked YouTube channel owned by a creator with subscriber, analytics, and monetization metrics.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "handle": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "niche": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "currency": { "type": "string", "enum": ["USD", "EUR", "UAH"] },
+        "subscribers": { "type": "number" },
+        "totalViews": { "type": "number" },
+        "monthlyViews": { "type": "number" },
+        "watchHours": { "type": "number" },
+        "videoCount": { "type": "number" },
+        "rpm": { "type": "number" },
+        "cpm": { "type": "number" },
+        "ctr": { "type": "number" },
+        "avgRetentionSec": { "type": "number" },
+        "sponsorIncome": { "type": "number" },
+        "membershipIncome": { "type": "number" },
+        "isMonetized": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "name", "handle", "niche", "currency",
+        "subscribers", "totalViews", "monthlyViews", "watchHours", "videoCount",
+        "rpm", "cpm", "ctr", "avgRetentionSec", "sponsorIncome", "membershipIncome",
+        "isMonetized", "createdAt", "updatedAt"
+      ]
+    },
+    "Snapshot": {
+      "title": "Channel Snapshot",
+      "description": "A dated snapshot of subscriber growth, views, watch hours, and revenue for a channel.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "subscribers": { "type": "number" },
+        "views": { "type": "number" },
+        "watchHours": { "type": "number" },
+        "adRevenue": { "type": "number" },
+        "sponsorRevenue": { "type": "number" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "channelId", "date", "subscribers", "views",
+        "watchHours", "adRevenue", "sponsorRevenue", "note", "createdAt"
+      ]
+    },
+    "VideoEntry": {
+      "title": "Video Entry",
+      "description": "Tracked performance and revenue record for an individual video or Short.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "publishedAt": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "format": { "type": "string", "enum": ["long", "shorts"] },
+        "views": { "type": "number" },
+        "likes": { "type": "number" },
+        "comments": { "type": "number" },
+        "ctr": { "type": "number" },
+        "estimatedRevenue": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "channelId", "title", "publishedAt", "format",
+        "views", "likes", "comments", "ctr", "estimatedRevenue", "createdAt", "updatedAt"
+      ]
+    },
+    "Project": {
+      "title": "Workspace Project",
+      "description": "Any creator project stored in the unified project folder with level, people count, assigned agents, and monthly revenue target or value.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "folder": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "category": { "type": "string", "enum": ["youtube", "agency", "course", "ecommerce", "media", "other"] },
+        "level": { "type": "string", "enum": ["start", "growth", "pro", "scale"] },
+        "status": { "type": "string", "enum": ["active", "paused", "planned"] },
+        "peopleCount": { "type": "number" },
+        "audienceCount": { "type": "number" },
+        "assignedAgents": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 300 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "name", "folder", "category", "level", "status",
+        "peopleCount", "audienceCount", "assignedAgents", "notes", "createdAt", "updatedAt"
+      ]
+    },
+    "IncomeStream": {
+      "title": "Income Stream",
+      "description": "A custom revenue source linked to the unified workspace or a specific project/channel.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 50 },
+        "projectName": { "type": "string", "maxLength": 100 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["USD", "EUR", "UAH"] },
+        "period": { "type": "string", "enum": ["monthly", "weekly", "one_time"] },
+        "date": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "note": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "name", "category", "projectName", "amount",
+        "currency", "period", "date", "note", "createdAt", "updatedAt"
+      ]
+    },
+    "AgentRun": {
+      "title": "Agent Execution Run",
+      "description": "Persisted execution log of a real AI mission, YouTube live sync, NBU rate sync, or saved channel audit.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "agentId": { "type": "string", "minLength": 1, "maxLength": 32 },
+        "agentName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "sector": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "kind": { "type": "string", "enum": ["gemini_mission", "youtube_sync", "audit_snapshot", "rates_sync"] },
+        "status": { "type": "string", "enum": ["completed", "error"] },
+        "prompt": { "type": "string", "maxLength": 1000 },
+        "output": { "type": "string", "maxLength": 6000 },
+        "durationMs": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerId", "agentId", "agentName", "sector", "kind",
+        "status", "prompt", "output", "durationMs", "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/Channel" },
+      "description": "YouTube channels tracked by the authenticated creator."
+    },
+    "/channels/{channelId}/snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/Snapshot" },
+      "description": "Dated analytics and earnings snapshots belonging to a channel."
+    },
+    "/channels/{channelId}/videos/{videoId}": {
+      "schema": { "$ref": "#/entities/VideoEntry" },
+      "description": "Individual videos and Shorts tracked under a channel."
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "All projects grouped inside the unified creator folder."
+    },
+    "/incomeStreams/{streamId}": {
+      "schema": { "$ref": "#/entities/IncomeStream" },
+      "description": "Custom multi-source income entries across all projects and channels."
+    },
+    "/agentRuns/{runId}": {
+      "schema": { "$ref": "#/entities/AgentRun" },
+      "description": "Immutable history of real agent executions, syncs, and saved audits."
+    }
+  }
+}

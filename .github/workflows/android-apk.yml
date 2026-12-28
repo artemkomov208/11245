@@ -1,0 +1,169 @@
+name: Build Android APK for Obtainium
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      app_url:
+        description: "Full HTTPS URL of your deployed КаналПульт app (leave empty to use GitHub Pages URL)"
+        required: false
+        type: string
+      version:
+        description: "Release version tag (e.g. v1.0.0)"
+        required: false
+        default: "v1.0.0"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Resolve version and app URL
+        id: meta
+        env:
+          INPUT_URL: ${{ inputs.app_url }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+          OWNER: ${{ github.repository_owner }}
+          REPO: ${{ github.event.repository.name }}
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            TAG="$REF_NAME"
+          else
+            TAG="${INPUT_VERSION:-v1.0.0}"
+          fi
+          CLEAN_VER="${TAG#v}"
+          DEFAULT_URL="https://${OWNER}.github.io/${REPO}/"
+          URL="${INPUT_URL:-$DEFAULT_URL}"
+          HOST="$(node -e "console.log(new URL(process.argv[1]).host)" "$URL")"
+          START_PATH="$(node -e "const u = new URL(process.argv[1]); console.log(u.pathname || '/')" "$URL")"
+          BASE_ORIGIN="$(node -e "console.log(new URL(process.argv[1]).origin)" "$URL")"
+          ICON_BASE="${URL%/}"
+          SAFE_OWNER="$(echo "$OWNER" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')"
+          PKG="io.github.${SAFE_OWNER:-creator}.kanalpult"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$CLEAN_VER" >> "$GITHUB_OUTPUT"
+          echo "host=$HOST" >> "$GITHUB_OUTPUT"
+          echo "start_url=$START_PATH" >> "$GITHUB_OUTPUT"
+          echo "icon_base=$ICON_BASE" >> "$GITHUB_OUTPUT"
+          echo "origin=$BASE_ORIGIN" >> "$GITHUB_OUTPUT"
+          echo "package_id=$PKG" >> "$GITHUB_OUTPUT"
+          echo "code=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare signing keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          mkdir -p android-twa
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 --decode > android-twa/release.keystore
+            echo "KEY_PASS=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS_VAL=${KEY_ALIAS:-kanalpult}" >> "$GITHUB_ENV"
+          else
+            GEN_PASS="kanalpult-release-key"
+            keytool -genkeypair -v \
+              -keystore android-twa/release.keystore \
+              -alias kanalpult \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$GEN_PASS" -keypass "$GEN_PASS" \
+              -dname "CN=KanalPult, OU=App, O=KanalPult, C=UA"
+            echo "KEY_PASS=$GEN_PASS" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS_VAL=kanalpult" >> "$GITHUB_ENV"
+          fi
+
+      - name: Install Bubblewrap CLI
+        run: npm install -g @bubblewrap/cli
+
+      - name: Generate TWA manifest
+        working-directory: android-twa
+        env:
+          PKG_ID: ${{ steps.meta.outputs.package_id }}
+          HOST: ${{ steps.meta.outputs.host }}
+          START_URL: ${{ steps.meta.outputs.start_url }}
+          ICON_BASE: ${{ steps.meta.outputs.icon_base }}
+          APP_VER: ${{ steps.meta.outputs.version }}
+          APP_CODE: ${{ steps.meta.outputs.code }}
+          KEY_ALIAS_VAL: ${{ env.KEY_ALIAS_VAL }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const manifest = {
+              packageId: process.env.PKG_ID,
+              host: process.env.HOST,
+              name: 'КаналПульт',
+              launcherName: 'КаналПульт',
+              display: 'standalone',
+              themeColor: '#0B1120',
+              navigationColor: '#0B1120',
+              navigationColorDark: '#0B1120',
+              navigationDividerColor: '#1E293B',
+              navigationDividerColorDark: '#1E293B',
+              backgroundColor: '#0B1120',
+              enableNotifications: false,
+              startUrl: process.env.START_URL,
+              iconUrl: process.env.ICON_BASE + '/pwa-512x512.png',
+              maskableIconUrl: process.env.ICON_BASE + '/pwa-maskable-512x512.png',
+              splashScreenFadeOutDuration: 300,
+              signingKey: {
+                path: './release.keystore',
+                alias: process.env.KEY_ALIAS_VAL
+              },
+              appVersionName: process.env.APP_VER,
+              appVersionCode: Number(process.env.APP_CODE) || 1,
+              shortcuts: [],
+              generatorApp: 'bubblewrap-cli',
+              webManifestUrl: process.env.ICON_BASE + '/manifest.webmanifest',
+              fallbackType: 'customtabs',
+              features: {},
+              alphaDependencies: { enabled: false },
+              enableSiteSettingsShortcut: true,
+              isChromeOSOnly: false,
+              isMetaQuest: false,
+              fullScopeUrl: process.env.ICON_BASE + '/',
+              minSdkVersion: 21,
+              orientation: 'portrait-primary',
+              fingerprints: []
+            };
+            fs.writeFileSync('twa-manifest.json', JSON.stringify(manifest, null, 2));
+          "
+
+      - name: Build signed APK via Bubblewrap
+        working-directory: android-twa
+        env:
+          BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ env.KEY_PASS }}
+          BUBBLEWRAP_KEY_PASSWORD: ${{ env.KEY_PASS }}
+        run: |
+          bubblewrap update --manifest=twa-manifest.json --skipVersionUpgrade
+          yes | bubblewrap build --skipPwaValidation
+          mv app-release-signed.apk kanalpult-${{ steps.meta.outputs.tag }}.apk
+
+      - name: Publish GitHub Release for Obtainium
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: "КаналПульт ${{ steps.meta.outputs.tag }}"
+          body: "Android APK для встановлення та автооновлення через Obtainium. Посилання для Obtainium: https://github.com/${{ github.repository }}"
+          files: android-twa/kanalpult-${{ steps.meta.outputs.tag }}.apk
